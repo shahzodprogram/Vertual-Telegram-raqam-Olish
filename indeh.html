@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="uz">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Vertual Telegram raqam Olish</title>
+
+  <link rel="shortcut icon" href="img/favicom.ic.png" type="image/x-icon">
+  <style>
+    :root{
+      --bg:#0f1220; --card:#171a2b; --muted:#8f95b2; --text:#e8eaf6; --accent:#7aa2ff;
+      --ok:#48d597; --warn:#ffae42; --err:#ff6b6b;
+      --radius:18px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,"Noto Sans",Arial,sans-serif;
+      background: radial-gradient(1200px 800px at 80% -10%, #1c2140 0%, #0f1220 60%), var(--bg);
+      color:var(--text); display:flex; align-items:center; justify-content:center; padding:24px;
+    }
+    .wrap{
+      width:100%; max-width:520px; background:linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.02));
+      border:1px solid rgba(255,255,255,0.08);
+      border-radius:var(--radius); box-shadow:0 20px 50px rgba(0,0,0,0.45);
+      padding:24px; backdrop-filter: blur(6px);
+    }
+    h1{margin:0 0 8px; font-size:28px; line-height:1.2}
+    .sub{color:var(--muted); font-size:14px; margin-bottom:18px}
+    .notice{
+      background: #101427; border:1px dashed rgba(255,255,255,0.18); color:#cbd1ff;
+      border-radius:12px; padding:10px 12px; font-size:13px; margin-bottom:16px;
+    }
+    label{display:block; font-size:14px; color:#cfd3f0; margin-bottom:6px}
+    input{
+      width:100%; padding:14px 16px; background:#0f1430; color:var(--text);
+      border:1px solid rgba(255,255,255,0.12); border-radius:14px; outline:none;
+    }
+    input::placeholder{color:#8791c6}
+    .row{display:flex; gap:10px}
+    .row > *{flex:1}
+    .btn{
+      appearance:none; border:0; padding:14px 16px; border-radius:14px; cursor:pointer;
+      background:linear-gradient(180deg, #5e86ff, #567cff); color:white; font-weight:600;
+      transition:transform .06s ease, opacity .2s ease; box-shadow:0 8px 24px rgba(122,162,255,.35);
+    }
+    .btn:disabled{opacity:.55; cursor:not-allowed; box-shadow:none}
+    .btn:active{transform: translateY(1px)}
+    .muted-btn{
+      background:#1b2146; color:#cfd3f0; box-shadow:none; border:1px solid rgba(255,255,255,0.08);
+    }
+    .otp{
+      display:grid; grid-template-columns: repeat(6, 1fr); gap:10px; margin-top:10px;
+    }
+    .otp input{
+      text-align:center; font-size:20px; letter-spacing:1px; padding:14px 0;
+    }
+    .status{margin-top:12px; font-size:14px}
+    .good{color:var(--ok)} .warn{color:var(--warn)} .bad{color:var(--err)}
+    .divider{height:1px; background:rgba(255,255,255,0.08); margin:18px 0}
+    .tiny{font-size:12px; color:var(--muted)}
+    .topgap{margin-top:10px}
+    /* media (responsiv) */
+    @media (max-width: 540px){
+      h1{font-size:22px}
+      .wrap{padding:18px}
+      .otp{gap:8px}
+      .row{flex-direction:column}
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap" role="main" aria-live="polite">
+    <h1>Telefon raqami bilan kirish — Demo</h1>
+    <div class="sub">Bu sahifa faqat o‘quv maqsadida. <strong>Telegramga ulanmaydi</strong>, real SMS yubormaydi.</div>
+    <div class="notice">⚠️ Eslatma: Hisob xavfsizligini chetlab o‘tish yoki birovning kodini olish <strong>taqiqlanadi</strong>.</div>
+
+    <form id="phoneForm" autocomplete="off">
+      <label for="phone">Telefon raqami (namuna):</label>
+      <div class="row">
+        <input id="phone" name="phone" type="tel" placeholder="+998 90 123 45 67" required />
+        <button id="sendBtn" class="btn" type="submit">Kodni yuborish</button>
+      </div>
+      <div class="status tiny topgap" id="hint">Demo rejim: tasodifiy 6 xonali kod yaratiladi.</div>
+    </form>
+
+    <div class="divider"></div>
+
+    <section id="otpSection" hidden>
+      <label>SMS kodi (6 xonali):</label>
+      <div class="otp" id="otpInputs" aria-label="OTP kod kiritish">
+        <input inputmode="numeric" maxlength="1" aria-label="1-raqam">
+        <input inputmode="numeric" maxlength="1" aria-label="2-raqam">
+        <input inputmode="numeric" maxlength="1" aria-label="3-raqam">
+        <input inputmode="numeric" maxlength="1" aria-label="4-raqam">
+        <input inputmode="numeric" maxlength="1" aria-label="5-raqam">
+        <input inputmode="numeric" maxlength="1" aria-label="6-raqam">
+      </div>
+      <div class="row topgap">
+        <button id="verifyBtn" class="btn" type="button" disabled>Tasdiqlash</button>
+        <button id="resendBtn" class="muted-btn" type="button" disabled>Qayta yuborish (<span id="timer">30</span>s)</button>
+      </div>
+      <div class="status" id="status"></div>
+      <div class="tiny topgap">Demo: kod lokal xotirada saqlanadi va 30 soniyada yangilanadi.</div>
+    </section>
+
+    <div class="divider"></div>
+    <p class="tiny">
+      Qonuniy yo‘l: Telegram’dan foydalanish uchun faqat o‘zingizga tegishli raqamdan foydalaning.
+      Veb uchun — <em>Telegram Login Widget</em>’ini ishlatish tavsiya etiladi.
+    </p>
+  </main>
+
+  <script>
+    // ------ Demo-only logic (Telegramga ulanmaydi) ------
+    const phoneForm = document.getElementById('phoneForm');
+    const phoneInput = document.getElementById('phone');
+    const sendBtn = document.getElementById('sendBtn');
+    const otpSection = document.getElementById('otpSection');
+    const otpInputs = [...document.querySelectorAll('#otpInputs input')];
+    const verifyBtn = document.getElementById('verifyBtn');
+    const resendBtn = document.getElementById('resendBtn');
+    const timerEl = document.getElementById('timer');
+    const statusEl = document.getElementById('status');
+    const hintEl = document.getElementById('hint');
+
+    let demoCode = null;
+    let countdown = 30;
+    let tInterval = null;
+
+    function randomCode(){
+      return String(Math.floor(100000 + Math.random()*900000));
+    }
+
+    function startTimer(){
+      clearInterval(tInterval);
+      countdown = 30;
+      timerEl.textContent = countdown;
+      resendBtn.disabled = true;
+      tInterval = setInterval(()=>{
+        countdown--;
+        timerEl.textContent = countdown;
+        if(countdown <= 0){
+          clearInterval(tInterval);
+          resendBtn.disabled = false;
+          hintEl.textContent = "Kod muddati tugadi. Qayta yuborishingiz mumkin (demo).";
+        }
+      }, 1000);
+    }
+
+    function showStatus(msg, type=""){
+      statusEl.textContent = msg;
+      statusEl.className = "status " + (type || "");
+    }
+
+    function setVerifyEnabled(){
+      const val = otpInputs.map(i=>i.value.trim()).join('');
+      verifyBtn.disabled = (val.length !== 6);
+    }
+
+    otpInputs.forEach((inp,idx)=>{
+      inp.addEventListener('input', (e)=>{
+        inp.value = inp.value.replace(/\D/g,'').slice(0,1);
+        if(inp.value && idx < otpInputs.length-1) otpInputs[idx+1].focus();
+        setVerifyEnabled();
+      });
+      inp.addEventListener('keydown', (e)=>{
+        if(e.key === 'Backspace' && !inp.value && idx>0){
+          otpInputs[idx-1].focus();
+        }
+      });
+    });
+
+    phoneForm.addEventListener('submit', (e)=>{
+      e.preventDefault();
+      const phone = phoneInput.value.trim();
+      if(!phone){ return; }
+      // demo: generate + store code
+      demoCode = randomCode();
+      localStorage.setItem('demo_code', demoCode);
+      localStorage.setItem('demo_phone', phone);
+      hintEl.textContent = "Demo kod (faqat o‘zing ko‘rishing uchun): " + demoCode;
+      otpSection.hidden = false;
+      otpInputs[0].focus();
+      otpInputs.forEach(i=>i.value="");
+      setVerifyEnabled();
+      showStatus("Kod yuborilgandek tasavvur qiling. (Real SMS emas)", "warn");
+      startTimer();
+    });
+
+    verifyBtn.addEventListener('click', ()=>{
+      const entered = otpInputs.map(i=>i.value).join('');
+      if(!demoCode){
+        showStatus("Avval kodni ‘Yuborish’ tugmasi bilan oling (demo).", "bad");
+        return;
+      }
+      if(entered === demoCode){
+        showStatus("Tasdiqlandi! (Demo rejim)", "good");
+      } else {
+        showStatus("Kod noto‘g‘ri. Qayta urinib ko‘ring.", "bad");
+      }
+    });
+
+    resendBtn.addEventListener('click', ()=>{
+      if(!resendBtn.disabled){
+        demoCode = randomCode();
+        localStorage.setItem('demo_code', demoCode);
+        hintEl.textContent = "Yangi demo kod: " + demoCode;
+        showStatus("Yangi kod ‘yuborildi’ (demo).", "warn");
+        startTimer();
+        otpInputs.forEach(i=>i.value="");
+        setVerifyEnabled();
+        otpInputs[0].focus();
+      }
+    });
+
+    // Restore last demo state (optional)
+    window.addEventListener('load', ()=>{
+      const prevCode = localStorage.getItem('demo_code');
+      const prevPhone = localStorage.getItem('demo_phone');
+      if(prevPhone){
+        phoneInput.value = prevPhone;
+      }
+      if(prevCode){
+        hintEl.textContent = "Oxirgi demo kod: " + prevCode + " (yangi olish uchun ‘Kodni yuborish’)";
+      }
+    });
+  </script>
+</body>
+</html>
